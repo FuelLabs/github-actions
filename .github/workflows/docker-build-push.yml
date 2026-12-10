@@ -88,6 +88,11 @@ on:
       build-args:
         type: string
         required: false
+      target:
+        type: string
+        description: Optional Dockerfile build stage (docker build --target). Empty builds the last stage.
+        required: false
+        default: ''
       profile-name:
         type: string
         description: >
@@ -271,9 +276,12 @@ jobs:
           dockerfile: ${{ inputs.dockerfile }}
           build-backend: buildx
           push-by-digest: 'true'
-          cache-scope: ${{ steps.platform.outputs.pair }}
+          # Per-image scope: matrix callers (several images, same platform) otherwise
+          # overwrite each other's GHA cache entries.
+          cache-scope: ${{ needs.native-plan.outputs.digest_artifact_key }}-${{ steps.platform.outputs.pair }}
           platforms: ${{ matrix.platform }}
           build-args: ${{ inputs.build-args }}
+          target: ${{ inputs.target }}
 
       - name: Export digest
         shell: bash
@@ -528,6 +536,7 @@ jobs:
           outputs: type=image,name=${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
           labels: ${{ steps.docker-meta.outputs.labels }}
           build-args: ${{ inputs.build-args }}
+          target: ${{ inputs.target }}
           platforms: ${{ matrix.platform }}
           profile-name: ${{ inputs.profile-name }}
           timeout: ${{ inputs.warp-builder-timeout-ms }}
@@ -708,6 +717,7 @@ jobs:
           tags: ${{ steps.docker-meta.outputs.tags }}
           labels: ${{ steps.docker-meta.outputs.labels }}
           build-args: ${{ inputs.build-args }}
+          target: ${{ inputs.target }}
           platforms: ${{ inputs.platforms }}
           profile-name: ${{ inputs.profile-name }}
           timeout: ${{ inputs.warp-builder-timeout-ms }}

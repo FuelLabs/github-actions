@@ -48,6 +48,10 @@ inputs:
   build-args:
     description: Build-args (multiline KEY=VAL)
     required: false
+  target:
+    description: Optional Dockerfile build stage (docker build --target). Empty builds the last stage.
+    required: false
+    default: ''
   platforms:
     description: >
       Comma-separated platforms, e.g. linux/amd64,linux/arm64. For build-backend warp, prefer
@@ -204,6 +208,8 @@ runs:
         sbom: false
         outputs: type=image,name=${{ inputs.image }},push-by-digest=true,name-canonical=true,push=true
         labels: ${{ steps.meta.outputs.labels }}
+        target: ${{ inputs.target }}
+        target: ${{ inputs.target }}
         build-args: ${{ inputs.build-args }}
         platforms: ${{ inputs.platforms }}
         cache-from: ${{ inputs.cache-scope != '' && format('type=gha,scope={0}', inputs.cache-scope) || 'type=gha' }}
@@ -234,6 +240,7 @@ runs:
         push: ${{ inputs.push == 'true' }}
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
+        target: ${{ inputs.target }}
         build-args: ${{ inputs.build-args }}
         platforms: ${{ inputs.platforms }}
         profile-name: ${{ inputs.profile-name }}
